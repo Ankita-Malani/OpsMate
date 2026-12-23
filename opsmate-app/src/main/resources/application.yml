@@ -1,0 +1,109 @@
+server:
+  port: 8080
+  shutdown: graceful
+
+spring:
+  application:
+    name: opsmate
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  datasource:
+    # No defaults for credentials: production must inject them (Key Vault -> env). Local profile supplies dev values.
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 5000
+  jpa:
+    hibernate:
+      ddl-auto: none   # Flyway owns the schema (db/migration); switch to validate once the build is proven
+    open-in-view: false
+  flyway:
+    enabled: true
+  http:
+    client:
+      connect-timeout: 3s
+      read-timeout: 10s
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP}
+    # Azure Event Hubs (Kafka endpoint): set SPRING_KAFKA_PROPERTIES_SECURITY_PROTOCOL=SASL_SSL,
+    # SPRING_KAFKA_PROPERTIES_SASL_MECHANISM=PLAIN and SPRING_KAFKA_PROPERTIES_SASL_JAAS_CONFIG via env.
+    consumer:
+      group-id: opsmate
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      ack-mode: record
+  modulith:
+    events:
+      jdbc:
+        schema-initialization:
+          enabled: false      # Flyway V3 owns event_publication
+      republish-outstanding-events-on-restart: true
+  ai:
+    # Google Gemini through its OpenAI-compatible endpoint. Free key: https://aistudio.google.com/apikey
+    openai:
+      api-key: ${GEMINI_API_KEY}
+      base-url: https://generativelanguage.googleapis.com/v1beta/openai
+      chat:
+        completions-path: /chat/completions
+        options:
+          model: ${GEMINI_CHAT_MODEL:gemini-2.5-flash}
+          temperature: 0.1
+      embedding:
+        embeddings-path: /embeddings
+        options:
+          model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
+          dimensions: 1536        # must equal spring.ai.vectorstore.pgvector.dimensions (Gemini allows 768/1536/3072)
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        dimensions: 1536
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+
+opsmate:
+  topic: opsmate.app-failure
+  raw-event-retention-days: 7
+  security:
+    mode: jwt                         # jwt (prod) | basic (local profile)
+    issuer-uri: ${OIDC_ISSUER_URI:}   # e.g. https://login.microsoftonline.com/<tenant-id>/v2.0
+  registration:
+    max-apps-per-tenant: 200
+    allow-demo-source: false
+  anomaly:
+    down-weight: 5                   # error-count weight added when health is DOWN (env/deployment failure)
+  sba:
+    url: ${SBA_URL:http://localhost:9090}
+  splunk:
+    # url: https://splunk.example.com:8089   # setting a url enables the Splunk connector (do not leave it empty)
+    token: ${SPLUNK_TOKEN:}
+  cf:
+    # log-cache-url: https://log-cache.sys.example.com   # setting this enables the Cloud Foundry connector
+    # api-url: https://api.sys.example.com                # optional when the registration has cfAppGuid
+    token: ${CF_TOKEN:}
+  notify:
+    webhook-url: ${TEAMS_WEBHOOK_URL:}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+    persist-authorization: true
+  api-docs:
+    path: /v3/api-docs
+  paths-to-match: /registrations/**,/remediations/**,/incidents/**,/anomalies/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

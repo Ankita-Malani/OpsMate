@@ -1,0 +1,30 @@
+# Run without any LLM account: mock analysis, hashed embeddings, DEMO connector, remediation always dry-run,
+# basic auth with dev-only passwords. NEVER use this profile outside a developer machine.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/opsmate}
+    username: ${DB_USER:opsmate}
+    password: ${DB_PASSWORD:opsmate}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+  ai:
+    openai:
+      api-key: ${GEMINI_API_KEY:unused-in-local}
+    model:
+      chat: none
+      embedding: none
+    chat:
+      client:
+        enabled: false
+
+opsmate:
+  security:
+    mode: basic
+    viewer-password: viewer-local
+    approver-password: approver-local
+    admin-password: admin-local
+    tenant-admin-password: tenant-local
+  registration:
+    allow-demo-source: true
+  remediation:
+    dry-run: true

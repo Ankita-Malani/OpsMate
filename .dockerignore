@@ -1,0 +1,7 @@
+**/target/classes
+**/target/test-classes
+**/target/*.original
+.git
+.idea
+*.zip
+logs

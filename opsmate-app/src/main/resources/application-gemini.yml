@@ -1,0 +1,21 @@
+# Real Google Gemini analysis (free tier) with DEV-GRADE auth, for trying the platform end to end:
+#   SPRING_PROFILES_ACTIVE=gemini  and  GEMINI_API_KEY=<key from https://aistudio.google.com/apikey>
+# DB / Kafka come from the usual env vars (docker-compose.full.yml sets them). Not for production:
+# production uses the default profile with jwt auth (OIDC_ISSUER_URI).
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/opsmate}
+    username: ${DB_USER:opsmate}
+    password: ${DB_PASSWORD:opsmate}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+
+opsmate:
+  security:
+    mode: basic
+    viewer-password: viewer-local
+    approver-password: approver-local
+    admin-password: admin-local
+    tenant-admin-password: tenant-local
+  remediation:
+    dry-run: true

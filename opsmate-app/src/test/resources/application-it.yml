@@ -1,0 +1,12 @@
+# Integration tests: the Kafka listener is off (tests call the listener directly or publish Spring events);
+# OpsMateFlowIT switches it back on against a Kafka container.
+spring:
+  kafka:
+    listener:
+      auto-startup: false
+  modulith:
+    events:
+      republish-outstanding-events-on-restart: false
+
+opsmate:
+  raw-event-retention-days: 7
